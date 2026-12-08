@@ -1,0 +1,151 @@
+services:
+  api-gateway:
+    container_name: api-gateway
+    build:
+      context: ./API-Gateway
+      dockerfile: dockerfile
+    depends_on:
+      - ms-location
+      - ms-user
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      - JAVA_OPTS=-Xmx512m
+      - JWT_SECRET=${JWT_SECRET:?Run setup.ps1}
+    networks:
+      - backend
+
+  ms-location:
+    container_name: ms-location
+    build:
+      context: ./MS-Location
+      dockerfile: dockerfile
+    depends_on:
+      - kafka
+      - ms-user
+    expose:
+      - "8081"
+    environment:
+      - JAVA_OPTS=-Xmx512m
+      - KAFKA_BOOTSTRAP_SERVERS=kafka:9092
+    networks:
+      - backend
+
+  ms-user:
+    container_name: ms-user
+    build:
+      context: ./MS-User
+      dockerfile: dockerfile
+    depends_on:
+      - db-user
+    expose:
+      - "8082"
+    environment:
+      - JAVA_OPTS=-Xmx512m
+      - JWT_SECRET=${JWT_SECRET:?Run setup.ps1}
+    env_file:
+      - ./MS-User/ms-user.env
+    networks:
+      - backend
+    secrets:
+      - db_user_user
+      - db_user_password
+
+  db-user:
+    container_name: db-user
+    image: postgres:18
+    expose:
+      - "5432"
+    volumes:
+      - data-db-user:/var/lib/postgresql/18/docker
+      - ./MS-User/initdb:/docker-entrypoint-initdb.d
+    env_file:
+      - ./MS-User/ms-user.env
+    networks:
+      - backend
+    secrets:
+      - db_user_user
+      - db_user_password
+
+  ms-proximity-detection:
+    container_name: ms-proximity-detection
+    build:
+      context: ./MS-Proximity-Detection
+      dockerfile: dockerfile
+    depends_on:
+      - kafka
+      - redis
+    expose:
+      - "8083"
+    environment:
+      - JAVA_OPTS=-Xmx512m
+      - KAFKA_BOOTSTRAP_SERVERS=kafka:9092
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+    networks:
+      - backend
+
+  ms-notification:
+    container_name: ms-notification
+    build:
+      context: ./MS-Notification
+      dockerfile: dockerfile
+    depends_on:
+      - kafka
+    expose:
+      - "8084"
+    environment:
+      - JAVA_OPTS=-Xmx512m
+      - KAFKA_BOOTSTRAP_SERVERS=kafka:9092
+      - MAIL_HOST=${MAIL_HOST:-localhost}
+      - MAIL_PORT=${MAIL_PORT:-587}
+      - MAIL_USERNAME=${MAIL_USERNAME:-}
+      - MAIL_PASSWORD=${MAIL_PASSWORD:-}
+      - MAIL_FROM=${MAIL_FROM:-}
+      - ADMIN_EMAIL=${ADMIN_EMAIL:-admin@example.com}
+      - MAIL_SMTP_AUTH=${MAIL_SMTP_AUTH:-true}
+      - MAIL_SMTP_STARTTLS=${MAIL_SMTP_STARTTLS:-true}
+    networks:
+      - backend
+
+  kafka:
+    image: confluentinc/cp-kafka:7.6.0
+    container_name: kafka
+    environment:
+      CLUSTER_ID: KWafxUB0RaC5OJegXbDGpg
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_NODE_ID: 1
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+    networks:
+      - backend
+
+  redis:
+    image: redis:8.4
+    container_name: redis
+    volumes:
+      - redis-data:/data
+    networks:
+      - backend
+
+volumes:
+  data-db-user: null
+  kafka-data: null
+  redis-data: null
+
+networks:
+  backend:
+    driver: bridge
+
+secrets:
+  db_user_user:
+    file: ./MS-User/secrets/db_user_user
+  db_user_password:
+    file: ./MS-User/secrets/db_user_password
