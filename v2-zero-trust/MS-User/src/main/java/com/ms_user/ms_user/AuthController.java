@@ -29,7 +29,7 @@ public class AuthController {
         User user = userRepository.findByEmail(request.email())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid credentials"));
 
-        if (!passwordMatches(request.password(), user.getPassword())) {
+        if (request.password() == null || !passwordEncoder.matches(request.password(), user.getPassword())) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid credentials");
         }
 
@@ -37,19 +37,4 @@ public class AuthController {
         return new LoginResponse(token, "Bearer", user.getRole().name(), user.getId(), user.getEmail());
     }
 
-    private boolean passwordMatches(String rawPassword, String storedPassword) {
-        if (storedPassword == null) {
-            return false;
-        }
-
-        if (storedPassword.startsWith("$2")) {
-            try {
-                return passwordEncoder.matches(rawPassword, storedPassword);
-            } catch (IllegalArgumentException ignored) {
-                return rawPassword.equals(storedPassword);
-            }
-        }
-
-        return rawPassword.equals(storedPassword);
-    }
 }

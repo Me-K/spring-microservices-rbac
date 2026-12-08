@@ -1,6 +1,5 @@
 services:
   api-gateway:
-    container_name: api-gateway
     build:
       context: ./API-Gateway
       dockerfile: dockerfile
@@ -15,7 +14,6 @@ services:
       - backend
 
   ms-location:
-    container_name: ms-location
     build:
       context: ./MS-Location
       dockerfile: dockerfile
@@ -32,12 +30,12 @@ services:
       - backend
 
   ms-user:
-    container_name: ms-user
     build:
       context: ./MS-User
       dockerfile: dockerfile
     depends_on:
-      - db-user
+      db-user:
+        condition: service_healthy
     expose:
       - "8082"
     environment:
@@ -52,8 +50,12 @@ services:
       - db_user_password
 
   db-user:
-    container_name: db-user
     image: postgres:18
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -d \"$$POSTGRES_DB\" -U \"$$(cat /run/secrets/db_user_user)\""]
+      interval: 3s
+      timeout: 3s
+      retries: 20
     expose:
       - "5432"
     volumes:
@@ -68,7 +70,6 @@ services:
       - db_user_password
 
   ms-proximity-detection:
-    container_name: ms-proximity-detection
     build:
       context: ./MS-Proximity-Detection
       dockerfile: dockerfile
@@ -86,7 +87,6 @@ services:
       - backend
 
   ms-notification:
-    container_name: ms-notification
     build:
       context: ./MS-Notification
       dockerfile: dockerfile
@@ -110,7 +110,11 @@ services:
 
   kafka:
     image: confluentinc/cp-kafka:7.6.0
-    container_name: kafka
+    healthcheck:
+      test: ["CMD", "kafka-topics", "--list", "--bootstrap-server", "kafka:9092"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
     environment:
       CLUSTER_ID: KWafxUB0RaC5OJegXbDGpg
       KAFKA_PROCESS_ROLES: broker,controller
@@ -129,7 +133,6 @@ services:
 
   redis:
     image: redis:8.4
-    container_name: redis
     volumes:
       - redis-data:/data
     networks:

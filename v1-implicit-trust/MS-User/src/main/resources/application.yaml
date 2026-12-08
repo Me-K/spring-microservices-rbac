@@ -13,6 +13,10 @@ spring:
     username: ${db_user_user}
     password: ${db_user_password}
 
+  sql:
+    init:
+      mode: always
+
   jpa:
     hibernate:
       ddl-auto: validate

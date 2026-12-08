@@ -26,18 +26,19 @@ Docker Compose v2 et PowerShell suffisent pour le démarrage. Maven et Java 21 s
 .\setup.ps1
 $version = 'v1-implicit-trust'  # ou v2-zero-trust
 Push-Location $version
-docker compose up -d --build
+docker compose up -d --build --wait
 docker compose ps
 docker compose exec -T kafka kafka-topics --create --if-not-exists --topic user.location.updated --bootstrap-server kafka:9092 --partitions 1 --replication-factor 1
 docker compose exec -T kafka kafka-topics --create --if-not-exists --topic proximity.violation.detected --bootstrap-server kafka:9092 --partitions 1 --replication-factor 1
 Pop-Location
+.\verify-rbac.ps1
 ```
 
-Si Kafka est encore en cours de démarrage, relancer les deux commandes de création des topics. Les deux versions utilisent la même adresse locale. Arrêter la première avec `docker compose -f "$version/docker-compose.yml" down` avant de lancer la seconde.
+Les deux versions utilisent la même adresse locale. Arrêter la première avec `docker compose -f "$version/docker-compose.yml" down` avant de lancer la seconde. Le script de vérification contrôle les accès par rôle, l’accès d’un utilisateur à sa propre fiche et l’absence du champ mot de passe dans la réponse.
 
 ## Vérifier les droits
 
-Les deux versions chargent les mêmes comptes fictifs de démonstration. La passerelle écoute sur `127.0.0.1:8080`.
+Les deux versions chargent les mêmes comptes fictifs de démonstration et stockent leurs mots de passe sous forme de hachages BCrypt. La passerelle écoute sur `127.0.0.1:8080`.
 
 ```powershell
 $base = 'http://127.0.0.1:8080'
