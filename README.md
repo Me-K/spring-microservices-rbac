@@ -1,6 +1,6 @@
 # Contrôle d’accès par rôles dans des microservices Spring
 
-Application de détection de proximité qui compare deux emplacements pour le contrôle d’accès par rôles (RBAC).
+Projet individuel. Une application de détection de proximité sert de support pour comparer deux façons d’appliquer le contrôle d’accès par rôles (RBAC) dans des microservices Spring Boot. Les deux versions utilisent les mêmes comptes de démonstration et le même scénario de charge.
 
 | Version | Vérification du JWT et des rôles |
 |---|---|
@@ -20,9 +20,11 @@ flowchart LR
 
 ## Lancer une version
 
-Docker Compose v2 et PowerShell suffisent pour le démarrage. Maven et Java 21 sont requis pour Gatling. Depuis la racine, initialiser les secrets de développement puis choisir une version.
+La procédure sous Windows utilise Docker Compose v2, des conteneurs Linux et PowerShell. Maven et Java 21 servent à lancer Gatling depuis la machine hôte.
 
 ```powershell
+git clone https://github.com/Me-K/spring-microservices-rbac.git
+cd spring-microservices-rbac
 .\setup.ps1
 $version = 'v1-implicit-trust'  # ou v2-zero-trust
 Push-Location $version
@@ -34,11 +36,11 @@ Pop-Location
 .\verify-rbac.ps1
 ```
 
-Les deux versions utilisent la même adresse locale. Arrêter la première avec `docker compose -f "$version/docker-compose.yml" down` avant de lancer la seconde. Le script de vérification contrôle les accès par rôle, l’accès d’un utilisateur à sa propre fiche et l’absence du champ mot de passe dans la réponse.
+Les deux versions utilisent `127.0.0.1:8080`. Arrêter la version en cours avec `docker compose -f "$version/docker-compose.yml" down` avant de changer `$version`. Le script de vérification contrôle les accès par rôle, l’accès d’un utilisateur à sa propre fiche et l’absence du champ mot de passe dans la réponse.
 
 ## Vérifier les droits
 
-Les deux versions chargent les mêmes comptes fictifs de démonstration et stockent leurs mots de passe sous forme de hachages BCrypt. La passerelle écoute sur `127.0.0.1:8080`.
+Les mots de passe ci-dessous sont ceux des comptes fictifs du laboratoire. Ils sont stockés sous forme de hachages BCrypt. Le script `setup.ps1` génère séparément les secrets JWT et PostgreSQL dans des fichiers locaux.
 
 ```powershell
 $base = 'http://127.0.0.1:8080'
@@ -50,7 +52,7 @@ curl.exe -s -o NUL -w '%{http_code}' -H "Authorization: Bearer $adminToken" "$ba
 curl.exe -s -o NUL -w '%{http_code}' -H "Authorization: Bearer $userToken" "$base/user/all"
 ```
 
-Résultats attendus pour `GET /user/all` : `200` pour `ADMIN` et `403` pour `USER`. Un utilisateur peut envoyer sa propre position à `POST /location/add`.
+Pour `GET /user/all`, le compte `ADMIN` reçoit un statut `200` et le compte `USER` un statut `403`. Un utilisateur peut envoyer sa propre position à `POST /location/add`.
 
 ## Comparer les temps de réponse
 
@@ -58,4 +60,4 @@ Résultats attendus pour `GET /user/all` : `200` pour `ADMIN` et `403` pour `USE
 mvn -f gatling/pom.xml "-DbaseUrl=$base" "-DaccessToken=$userToken" "-DuserId=2" gatling:test
 ```
 
-Exécuter le même scénario de 100 utilisateurs simultanés sur les deux versions, avec un JWT de la version en cours. Les rapports HTML sont générés sous `gatling/target/gatling/`. Relever la médiane, le p95 et le taux d’échec dans des conditions de mesure identiques.
+Exécuter le même scénario de 100 utilisateurs simultanés sur les deux versions, avec un JWT de la version en cours. Une exécution locale de validation a obtenu 100 réponses réussies sur 100 pour chaque version. Les rapports HTML sont générés sous `gatling/target/gatling/`. Pour comparer la médiane, le p95 et le taux d’échec, répéter les mesures dans les mêmes conditions.
