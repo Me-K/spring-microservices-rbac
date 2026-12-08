@@ -1,6 +1,6 @@
 # Contrôle d’accès par rôles dans des microservices Spring
 
-Projet individuel. Une application de détection de proximité sert de support pour comparer deux façons d’appliquer le contrôle d’accès par rôles (RBAC) dans des microservices Spring Boot. Les deux versions utilisent les mêmes comptes de démonstration et le même scénario de charge.
+Projet individuel réalisé par [Me-K](https://github.com/Me-K). Une application de détection de proximité sert de support pour comparer deux façons d’appliquer le contrôle d’accès par rôles (RBAC) dans des microservices Spring Boot. Les deux versions utilisent les mêmes comptes de démonstration et le même scénario de charge.
 
 | Version | Vérification du JWT et des rôles |
 |---|---|
